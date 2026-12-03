@@ -18,9 +18,11 @@ dependencies = [
  "clap",
  "clap_complete",
  "ratatui",
+ "serde",
  "serde_json",
  "terminal-colorsaurus",
  "tiny_http",
+ "toml",
  "ureq",
 ]
 

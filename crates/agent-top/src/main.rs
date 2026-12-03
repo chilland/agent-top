@@ -1,6 +1,7 @@
 //! agent-top: htop for local coding agents.
 
 mod app;
+mod config;
 mod context_view;
 mod format;
 mod insights;
@@ -87,11 +88,13 @@ struct Cli {
     /// network call.
     #[arg(long)]
     whats_new: bool,
-    /// Colours: `auto` asks the terminal whether it is dark or light, `dark`
-    /// is Catppuccin Mocha, `light` is Catppuccin Latte. `AGENT_TOP_THEME`
-    /// sets the same thing for every run; the flag wins.
-    #[arg(long, value_enum, default_value_t = theme::ThemeChoice::Auto, value_name = "THEME")]
-    theme: theme::ThemeChoice,
+    /// Colours, by name: `auto` (Catppuccin Mocha on a dark terminal, Latte
+    /// on a light one), `dark`, `light`, `everforest`, `everforest-dark`,
+    /// `everforest-light`, or a theme of your own from
+    /// `~/.config/agent-top/config.toml`. `AGENT_TOP_THEME` and `theme = `
+    /// in that file set the same thing for every run; the flag wins.
+    #[arg(long, value_name = "THEME")]
+    theme: Option<String>,
     #[command(subcommand)]
     command: Option<Command>,
 }
@@ -256,8 +259,8 @@ fn forwarded_args(cli: &Cli) -> Vec<String> {
         let abs = std::path::absolute(path).unwrap_or_else(|_| path.clone());
         v.extend(["--replay".to_string(), abs.to_string_lossy().into_owned()]);
     }
-    if let Some(theme) = cli.theme.flag() {
-        v.extend(["--theme".to_string(), theme.to_string()]);
+    if let Some(theme) = &cli.theme {
+        v.extend(["--theme".to_string(), theme.clone()]);
     }
     v
 }
@@ -491,7 +494,14 @@ fn main() -> Result<()> {
     };
     // Query before ratatui takes ownership of terminal input/raw mode. Plain
     // text, JSON, reports and shell completions never query the terminal.
-    let theme = theme::Theme::detect(cli.theme);
+    let (config, mut warnings) = config::load();
+    let (theme, skipped) = theme::Theme::load(cli.theme.as_deref(), &config).map_err(anyhow::Error::msg)?;
+    warnings.extend(skipped);
+    // Printed before the alternate screen opens, so they are in the
+    // scrollback when agent-top exits.
+    for w in &warnings {
+        eprintln!("agent-top: {w}");
+    }
     let mut terminal = ratatui::init();
     let result = run(&mut terminal, &mut source, &start, &theme);
     ratatui::restore();

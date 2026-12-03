@@ -56,14 +56,63 @@ agent-top report --since 7d       # what every harness cost this week
 agent-top trace --session 9f2c -o trace.json   # one session as a Perfetto trace
 agent-top --interval-ms 500       # faster refresh
 agent-top --stopped-window-min 120   # keep stopped sessions visible for two hours
-agent-top --theme light           # Catppuccin Latte; dark is Mocha, auto asks the terminal
+agent-top --theme everforest      # or dark, light, auto, or a theme from your config file
 agent-top --prices                # the price table in use, with your overrides marked
 agent-top --whats-new             # this build's changelog, no network call
 ```
 
 ## Colours
 
-agent-top uses Catppuccin Mocha on a dark terminal and Catppuccin Latte on a light one. At startup it asks the terminal for its background colour; if the terminal does not answer it reads `COLORFGBG`, and failing that it uses Mocha. `--theme dark` or `--theme light` picks one without asking, and `AGENT_TOP_THEME=dark` or `light` in your shell profile does the same for every run. The flag wins over the variable. The theme is chosen once at startup, so restart agent-top after changing your terminal's colours.
+agent-top uses Catppuccin Mocha on a dark terminal and Catppuccin Latte on a light one. At startup it asks the terminal for its background colour; if the terminal does not answer it reads `COLORFGBG`, and failing that it uses Mocha. The theme is chosen once at startup, so restart agent-top after changing your terminal's colours.
+
+To pick a theme, name it in any of three places. The first one set wins:
+
+1. `--theme <name>` on the command line.
+2. `AGENT_TOP_THEME=<name>` in your shell profile.
+3. `theme = "<name>"` in `~/.config/agent-top/config.toml`.
+
+| Name | Colours |
+| --- | --- |
+| `auto` | Mocha or Latte, by the terminal's background. The default. |
+| `dark`, `mocha` | Catppuccin Mocha. |
+| `light`, `latte` | Catppuccin Latte. |
+| `everforest` | Everforest dark or light, by the terminal's background. |
+| `everforest-dark`, `everforest-light` | Everforest, medium contrast. |
+
+A name that is one palette never asks the terminal anything.
+
+### Your own theme
+
+Add a `[themes.<name>]` table to the config file and name it in `theme`. Every key is optional. What you leave out comes from `base`, a built-in theme, which is `auto` if you leave that out too.
+
+```toml
+# ~/.config/agent-top/config.toml
+theme = "forest-hard"
+
+[themes.forest-hard]
+base = "everforest-dark"
+background = "#272e33"
+selection  = "#374145"
+accent     = "#a7c080"
+```
+
+Colours are written `"#rrggbb"`. The keys:
+
+| Key | Used for |
+| --- | --- |
+| `background`, `text` | The screen and ordinary text. |
+| `dim` | Secondary text and key hints. |
+| `border` | Panel borders. |
+| `selection` | The background of the selected row. |
+| `track` | The unfilled part of a meter. |
+| `accent` | Panel titles, column headings and key badges. |
+| `green`, `yellow`, `red`, `blue`, `purple`, `orange` | Status text and badges. |
+| `advice` | The advice panel. |
+| `ramp_ok`, `ramp_subagent`, `ramp_open`, `ramp_error`, `ramp_inference`, `ramp_load` | The three colours a meter runs through, as a list of three. |
+
+You rarely need the `ramp_*` keys. A meter follows the colours it is made of, so setting `green` also moves the start of the meters that begin green. Set a ramp only to give a meter colours of its own.
+
+A table named like a built-in theme replaces it. A config file that does not parse is ignored and agent-top says why on standard error, with the line number; the same goes for a name in the variable or the file that matches no theme. A name on `--theme` that matches no theme is an error. `AGENT_TOP_CONFIG` points at a config file somewhere else.
 
 ## Upgrading
 

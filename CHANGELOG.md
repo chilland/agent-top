@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Themes: `--theme everforest` (also `everforest-dark` and `everforest-light`) beside the two Catppuccin themes.
+- A config file, `~/.config/agent-top/config.toml`. `theme = "<name>"` sets the theme for every run, and a `[themes.<name>]` table defines your own from `"#rrggbb"` colours laid over a built-in one. See [Colours](https://agenttop.dev/getting-started/#colours).
+
+### Changed
+- `--theme` takes any theme name, and one that matches no theme is an error that lists the names it could have been. `AGENT_TOP_THEME` takes the same names.
+
 ## [0.32.1] - 2026-12-01
 
 ### Changed
